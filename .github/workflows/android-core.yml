@@ -22,8 +22,14 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk --locked
+      - name: Install system libraries for the tests
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev
+
+      - name: Install the engine's Android build tool
+        run: |
+          version="$(awk '/^name = "rge-engine"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)"
+          test -n "$version"
+          cargo install rge-cli --version "$version" --locked
 
       - name: Test the fork's changes
         run: |
@@ -33,9 +39,11 @@ jobs:
       - name: Build the core
         env:
           ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+          # Newer phones have memory pages of 16 KiB.
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C link-arg=-Wl,-z,max-page-size=16384
         run: |
-          cargo ndk -t arm64-v8a --platform 24 build \
-            -p retro-mugen --release --features libretro --lib
+          cargo rge android-cargo build --release --target aarch64-linux-android \
+            -p retro-mugen --features libretro --lib
 
       - name: Package
         run: |
