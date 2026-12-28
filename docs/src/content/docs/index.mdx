@@ -1,0 +1,54 @@
+---
+title: RetroMugen
+description: Play games made for M.U.G.E.N 1.1, edit a game, or look up its files and settings.
+template: splash
+hero:
+  title: RetroMugen
+  tagline: A fighting game engine for games made with M.U.G.E.N 1.1.
+  actions:
+    - text: Try the demo
+      link: /retro-mugen/demo/
+      icon: right-arrow
+    - text: Download
+      link: /retro-mugen/play/
+      variant: secondary
+    - text: Edit a game
+      link: /retro-mugen/edit/
+      variant: secondary
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Features from '../../components/Features.astro';
+
+<Features />
+
+## Play
+
+Play a M.U.G.E.N 1.1 game you already have, on a computer, a phone or a small handheld.
+
+<CardGrid>
+	<LinkCard title="On your computer" href="play/#for-computers" description="On Windows, macOS or Linux. Download retro-mugen and start your game with it." />
+	<LinkCard title="In RetroArch" href="play/retroarch/" description="On an Android device or a Linux handheld. Download the core and open your game." />
+	<LinkCard title="Online" href="play/online/" description="Fight a friend with a room code, or anyone who is waiting." />
+</CardGrid>
+
+[All downloads](play/#download) · [Controls](play/controls/) · [Supported games and
+platforms](play/compatibility/)
+
+## Edit a game
+
+Start with [How a M.U.G.E.N game fits together](edit/) to see which files control the menus,
+characters, stages and fight screen. Then make a first change.
+
+<CardGrid>
+	<LinkCard title="Change the title screen" href="edit/title-screen/" description="Rename a menu item and change the music." />
+	<LinkCard title="Add a character" href="edit/add-a-character/" description="Put a fighter on the character select screen." />
+	<LinkCard title="Make a stage from one picture" href="edit/make-a-stage/" description="Build a place to fight, with a picture you can download." />
+</CardGrid>
+
+## Reference
+
+[Find a file or setting](reference/), or press <kbd>Ctrl</kbd> <kbd>K</kbd> (<kbd>⌘</kbd>
+<kbd>K</kbd> on a Mac) and search for a name such as `select.def`, `GameWidth` or `HitDef`.
+
+[How online play works](host/) · [Host a lobby](host/lobby/) · [Credits and licences](credits/)

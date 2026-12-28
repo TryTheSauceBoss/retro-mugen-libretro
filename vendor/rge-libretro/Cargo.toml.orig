@@ -1,0 +1,29 @@
+[package]
+name = "rge-libretro"
+description = "Libretro host of rge-engine: a game as a RetroArch core. Use rge-engine."
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+# The library keeps its name: code says `engine_libretro::`.
+[lib]
+name = "engine_libretro"
+
+[dependencies]
+anyhow.workspace = true
+engine-core.workspace = true
+engine-gl.workspace = true
+engine-glow.workspace = true
+engine-soft.workspace = true
+engine-audio.workspace = true
+# Maps content files for mapped loads (ADR 0098).
+engine-files.workspace = true
+glow.workspace = true
+libretro = { package = "libretro-core", version = "1.1" }
+
+# Asks the frontend's EGL for its screen's size (ADR 0100): `dlopen` with
+# `RTLD_NOLOAD` and `dlsym`, with the platform's own `RTLD_DEFAULT`.
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+libc = "0.2"
