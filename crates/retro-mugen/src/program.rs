@@ -48,6 +48,8 @@ pub struct RetroMugen {
     pub(crate) host_prompts: HostPrompts,
     /// Tells what the game holds against its memory budget.
     held_memory: HeldMemoryReport,
+    /// Fork additions: core options and save states.
+    pub(crate) extras: crate::host_extras::HostExtras,
     /// Tells how long each menu screen took to make.
     screen_making: ScreenMakingReport,
     /// Logs what an online fight measures.
@@ -121,6 +123,18 @@ impl Game for RetroMugen {
         registry.add::<MoveCatalogWorker>();
     }
 
+    fn host_options() -> Vec<engine::HostOption> {
+        crate::host_extras::host_options()
+    }
+
+    fn save_state(&mut self) -> Option<Vec<u8>> {
+        self.extras.save(&self.game)
+    }
+
+    fn load_state(&mut self, data: &[u8]) -> bool {
+        self.extras.load(&mut self.game, data)
+    }
+
     fn new(context: &mut FrameContext<'_>) -> anyhow::Result<Self> {
         context.renderer.set_clear_color(Color::BLACK);
         // The clock is read for the game here and nowhere else: from now on, what happens
@@ -147,6 +161,7 @@ impl Game for RetroMugen {
             online,
             host_prompts: HostPrompts::new(),
             held_memory: HeldMemoryReport::default(),
+            extras: crate::host_extras::HostExtras::new(context.time.unix_time().as_nanos() as u64),
             screen_making: ScreenMakingReport::new(),
             #[cfg(feature = "netplay")]
             online_report: crate::online_report::OnlineReport::new(),
@@ -158,6 +173,7 @@ impl Game for RetroMugen {
     }
 
     fn frame(&mut self, context: &mut FrameContext<'_>) -> anyhow::Result<()> {
+        self.extras.before_frame(&mut self.game);
         let started = self.screen_making.now();
         let at_start = self.presentation.screen_being_made();
         let result = self.frame_steps(context);

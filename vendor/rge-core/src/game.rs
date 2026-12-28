@@ -39,6 +39,23 @@ pub trait Game: Sized + 'static {
     /// its own copy of the game, so keep it free of side effects.
     fn workers(_registry: &mut WorkerRegistry) {}
 
+    /// Options for the host's settings menu (fork addition): a libretro
+    /// host lists them among its core options. See [`crate::host_option`].
+    fn host_options() -> Vec<crate::HostOption> {
+        Vec::new()
+    }
+
+    /// The game's state as bytes, for a host's save states and rewind
+    /// (fork addition). `None`: no state can be saved now.
+    fn save_state(&mut self) -> Option<Vec<u8>> {
+        None
+    }
+
+    /// Puts back a state [`Game::save_state`] gave. `false`: it can't be.
+    fn load_state(&mut self, _data: &[u8]) -> bool {
+        false
+    }
+
     fn new(ctx: &mut FrameContext<'_>) -> Result<Self>;
 
     fn frame(&mut self, ctx: &mut FrameContext<'_>) -> Result<()>;

@@ -27,7 +27,7 @@ pub use config::{
     Config, CONFIG_PATH, DEFAULT_GAME_SIZE, DEFAULT_HELPER_MAXIMUM, DEFAULT_LANGUAGE, DEFAULT_SAMPLE_RATE,
     MINIMUM_TICKS_PER_SECOND, MOST_AFTER_IMAGES, MOST_EXPLODS, MOST_LAYERED_SPRITES, MOST_PROJECTILES,
 };
-pub use game_settings::GameSettings;
+pub use game_settings::{GameSettings, SettingsOverrides};
 pub use player_controls::{PlayerControls, DEFAULT_KEYS, DEFAULT_PAD_LAYOUT};
 pub use saved_settings::{SavedSettingsError, SAVED_SETTINGS_VERSION};
 pub use settings_key::SettingsKey;

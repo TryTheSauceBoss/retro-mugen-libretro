@@ -3870,3 +3870,58 @@ fn the_title_keeps_its_pause_button_for_its_information_box() {
         "the box came down"
     );
 }
+
+fn fight_tick_of(game: &RetroMugenGame) -> u32 {
+    match game.screen() {
+        Screen::Fight(combat) => combat.fight.tick,
+        other => panic!("not in a fight: {other:?}"),
+    }
+}
+
+#[test]
+fn fork_a_fight_snapshot_goes_back_into_its_fight() {
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    add_fight_files(&mut host.files);
+    let mut game = RetroMugenGame::new(7);
+    play(&mut host, &mut game, &fight_script());
+    play(&mut host, &mut game, &idle_frames(30));
+    let snapshot = game.fight_snapshot().expect("a fight is shown");
+    let before = fight_tick_of(&game);
+    let state_before = game.state().clone();
+    play(&mut host, &mut game, &idle_frames(90));
+    assert!(fight_tick_of(&game) > before, "the fight moved on");
+    assert!(game.restore_fight_snapshot(&snapshot));
+    assert_eq!(fight_tick_of(&game), before);
+    assert!(game.state() == &state_before, "the whole state is back");
+    // And it plays on from there.
+    play(&mut host, &mut game, &idle_frames(10));
+    assert!(fight_tick_of(&game) > before);
+}
+
+#[test]
+fn fork_no_snapshot_outside_a_fight() {
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    add_fight_files(&mut host.files);
+    let mut game = RetroMugenGame::new(7);
+    play(&mut host, &mut game, &idle_frames(5));
+    assert!(game.fight_snapshot().is_none());
+}
+
+#[test]
+fn fork_settings_overrides_win_over_the_games() {
+    let mut host = SessionHost::new(PortraitArrival::Immediately);
+    add_fight_files(&mut host.files);
+    let mut game = RetroMugenGame::new(7);
+    game.set_settings_overrides(mugen_config::SettingsOverrides {
+        difficulty: Some(8),
+        round_time: Some(-1),
+        life_percent: Some(150),
+        ..Default::default()
+    });
+    play(&mut host, &mut game, &fight_script());
+    let settings = &game.state().settings;
+    assert_eq!((settings.difficulty, settings.round_time, settings.life_percent), (8, -1, 150));
+    game.set_settings_overrides(Default::default());
+    play(&mut host, &mut game, &idle_frames(2));
+    assert_eq!(game.state().settings.difficulty, 8, "unfixed settings stay as they are");
+}

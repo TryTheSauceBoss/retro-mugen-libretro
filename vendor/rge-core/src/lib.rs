@@ -16,6 +16,7 @@ mod audio_probe;
 mod effects;
 mod font;
 mod game;
+mod host_options;
 mod generic_assets;
 mod image;
 mod input;
@@ -47,6 +48,7 @@ pub use font::{
     FontSmoothing, PaletteTextModulation, TtfFontData,
 };
 pub use game::{FrameContext, Game, GameConfig, Result};
+pub use host_options::{host_option, set_host_option, take_host_options_changed, HostOption};
 #[doc(hidden)]
 pub use generic_assets::GenericHandleKey;
 #[doc(hidden)]

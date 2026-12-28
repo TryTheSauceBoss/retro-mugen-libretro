@@ -136,6 +136,8 @@ pub struct RetroMugenGame {
     pub(crate) state: GameState,
     /// What the game's memory is planned from: a fight is checked against its sprites' share.
     memory_budget: MemoryBudget,
+    /// Settings the host fixes over the game's own (fork addition).
+    settings_overrides: mugen_config::SettingsOverrides,
 }
 
 impl RetroMugenGame {
@@ -176,6 +178,7 @@ impl RetroMugenGame {
             online_play: OnlinePlay::new(seed),
             state: GameState::new(seed),
             memory_budget: MemoryBudget::DEFAULT,
+            settings_overrides: mugen_config::SettingsOverrides::default(),
         }
     }
 
@@ -183,6 +186,12 @@ impl RetroMugenGame {
     /// does. The options screen then shows the pads always on, and their rows fixed. It is a
     /// fact of the host, which never changes during a run; a screen already open keeps what it
     /// was told.
+    /// Fixes settings over `mugen.cfg`'s, the saved ones and the options screen's, as a
+    /// frontend's core options do (fork addition). They apply from the next update on.
+    pub fn set_settings_overrides(&mut self, overrides: mugen_config::SettingsOverrides) {
+        self.settings_overrides = overrides;
+    }
+
     pub fn set_host_remaps_controls(&mut self, host_remaps_controls: bool) {
         self.host_remaps_controls = host_remaps_controls;
     }
@@ -213,6 +222,9 @@ impl RetroMugenGame {
     pub fn update(&mut self, frame: Duration, input: FrameInput) -> Result<Vec<GameEvent>, LoadError> {
         let mut events = Vec::new();
         self.ticks_in_last_update = 0;
+        if self.resources.is_some() && self.state.online.is_none() {
+            self.settings_overrides.apply(&mut self.state.settings);
+        }
         self.online_play.add_time(frame);
         self.tell_of_a_host_not_supported(&mut events);
         self.online_update_began();

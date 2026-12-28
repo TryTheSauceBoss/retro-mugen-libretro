@@ -109,12 +109,72 @@ impl RendererChoice {
 }
 
 /// Every core option, in the order frontends list them.
-fn core_options() -> CoreOptions {
-    CoreOptions::new([
+fn core_options<G: Game>() -> CoreOptions {
+    let mut options = vec![
         RendererChoice::option(),
         OutputSizeChoice::option(),
         OutputQuality::option(),
-    ])
+    ];
+    // The game's own (fork addition).
+    options.extend(G::host_options().into_iter().map(|option| {
+        CoreOptionDefinition::new(option.key, option.label, option.default)
+            .with_info(option.info)
+            .with_values(
+                option
+                    .values
+                    .iter()
+                    .map(|(value, label)| CoreOptionValue::new(*value).with_label(*label)),
+            )
+    }));
+    CoreOptions::new(options)
+}
+
+/// Hands the game's options' values to it (fork addition).
+fn push_host_options<G: Game>(environment: &mut Environment<'_>) {
+    for option in G::host_options() {
+        let value = environment
+            .get_variable(option.key)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| option.default.to_owned());
+        engine_core::set_host_option(option.key, &value);
+    }
+}
+
+/// How many bytes a save state takes (fork addition): fixed, as rewind sizes
+/// its buffer once. The game's state goes after its length.
+const STATE_SIZE: usize = 1024;
+
+/// The folder of the game `path` opens (fork addition): a `.rge` marker's,
+/// or, for any file inside a M.U.G.E.N game such as `data/select.def` or
+/// `data/mugen.cfg`, the nearest folder above it with `data/mugen.cfg`.
+fn content_root(path: &std::path::Path) -> anyhow::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("rge")) {
+        return Ok(path
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("marker has no parent directory"))?
+            .to_owned());
+    }
+    let has_child = |folder: &std::path::Path, name: &str| -> Option<PathBuf> {
+        std::fs::read_dir(folder).ok()?.flatten().find_map(|entry| {
+            entry
+                .file_name()
+                .to_str()
+                .is_some_and(|found| found.eq_ignore_ascii_case(name))
+                .then(|| entry.path())
+        })
+    };
+    for folder in path.ancestors().skip(1).take(5) {
+        if let Some(data) = has_child(folder, "data") {
+            if has_child(&data, "mugen.cfg").is_some() {
+                return Ok(folder.to_owned());
+            }
+        }
+    }
+    anyhow::bail!(
+        "no M.U.G.E.N game around {}: open a .rge marker, or a file inside a game folder that has data/mugen.cfg",
+        path.display()
+    )
 }
 
 /// What a loaded core draws with, decided once a load.
@@ -353,7 +413,7 @@ impl<G: Game> EngineCore<G> {
 impl<G: Game> Core for EngineCore<G> {
     fn system_info(&self) -> SystemInfo {
         let mut info = SystemInfo::new(self.config.title, env!("CARGO_PKG_VERSION"));
-        info.valid_extensions = Some("rge".into());
+        info.valid_extensions = Some("rge|def|cfg".into());
         info.need_fullpath = true;
         info
     }
@@ -365,7 +425,7 @@ impl<G: Game> Core for EngineCore<G> {
         crate::logging::install(env.logger());
         // Here, not at load, so the frontend can show the option before any
         // content is running. A frontend with no core options is on `Auto`.
-        if let Err(error) = env.set_core_options(&core_options()) {
+        if let Err(error) = env.set_core_options(&core_options::<G>()) {
             eprintln!("libretro: the core options were not registered: {error:?}");
         }
     }
@@ -391,17 +451,10 @@ impl<G: Game> Core for EngineCore<G> {
                 Some(game) => {
                     let path = PathBuf::from(
                         game.path_lossy()
-                            .ok_or_else(|| anyhow::anyhow!("content requires a .rge marker path"))?
+                            .ok_or_else(|| anyhow::anyhow!("content requires a file path"))?
                             .as_ref(),
                     );
-                    anyhow::ensure!(
-                        path.extension().is_some_and(|ext| ext == "rge"),
-                        "content must be a .rge marker"
-                    );
-                    let path = path.canonicalize()?;
-                    path.parent()
-                        .ok_or_else(|| anyhow::anyhow!("marker has no parent directory"))?
-                        .to_owned()
+                    content_root(&path)?
                 }
                 None => PathBuf::from(rt.environment().system_directory().ok_or_else(|| {
                     anyhow::anyhow!("no-content launch requires frontend system directory")
@@ -428,6 +481,7 @@ impl<G: Game> Core for EngineCore<G> {
             let output_size = OutputSizeChoice::read(&mut rt.environment());
             self.output = Output::at_load(&self.config, output_size, backend == Backend::OpenGl);
             self.quality = OutputQuality::read(&mut rt.environment());
+            push_host_options::<G>(&mut rt.environment());
             if backend == Backend::Software {
                 self.start_on_the_cpu()?;
             }
@@ -491,8 +545,11 @@ impl<G: Game> Core for EngineCore<G> {
         }
         // Only the quality applies while the game runs; the other options
         // wait for the next load. Asking costs the frontend a flag read.
-        if self.backend == Some(Backend::OpenGl) && rt.environment().variables_updated() {
-            self.quality = OutputQuality::read(&mut rt.environment());
+        if rt.environment().variables_updated() {
+            if self.backend == Some(Backend::OpenGl) {
+                self.quality = OutputQuality::read(&mut rt.environment());
+            }
+            push_host_options::<G>(&mut rt.environment());
         }
         let access = self.session_access();
         let (devices, output, quality) = (&self.devices, &mut self.output, self.quality);
@@ -517,6 +574,42 @@ impl<G: Game> Core for EngineCore<G> {
             self.failed = true;
             eprintln!("libretro: wrong-thread reset rejected");
         }
+    }
+    fn serialize_size(&self) -> usize {
+        if self.failed || !self.session_exists() {
+            return 0;
+        }
+        STATE_SIZE
+    }
+    fn serialize(&self, data: &mut [u8]) -> bool {
+        if self.failed || data.len() < 4 {
+            return false;
+        }
+        let state = self
+            .with_session(|session| Ok(session.game_mut().save_state()))
+            .ok()
+            .flatten();
+        let Some(state) = state else {
+            return false;
+        };
+        if state.len() + 4 > data.len() {
+            return false;
+        }
+        data.fill(0);
+        data[..4].copy_from_slice(&(state.len() as u32).to_le_bytes());
+        data[4..4 + state.len()].copy_from_slice(&state);
+        true
+    }
+    fn unserialize(&mut self, data: &[u8]) -> bool {
+        if self.failed || data.len() < 4 {
+            return false;
+        }
+        let length = u32::from_le_bytes([data[0], data[1], data[2], data[3]]) as usize;
+        let Some(state) = data.get(4..4 + length) else {
+            return false;
+        };
+        self.with_session(|session| Ok(session.game_mut().load_state(state)))
+            .unwrap_or(false)
     }
     fn unload_game(&mut self) {
         self.cleanup();

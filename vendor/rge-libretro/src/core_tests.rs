@@ -137,3 +137,23 @@ fn stale_proxy_cannot_destroy_a_different_session() {
     assert_quarantined(&core, &drops);
     assert_owner_cleanup(core, drops);
 }
+
+#[test]
+fn fork_content_root_finds_the_game_folder() {
+    let base = std::env::temp_dir().join(format!("rge-root-{}", std::process::id()));
+    let game = base.join("My Game");
+    std::fs::create_dir_all(game.join("Data")).unwrap();
+    std::fs::create_dir_all(game.join("chars/kfm")).unwrap();
+    std::fs::write(game.join("Data/MUGEN.CFG"), "").unwrap();
+    std::fs::write(game.join("Data/select.def"), "").unwrap();
+    std::fs::write(game.join("chars/kfm/kfm.def"), "").unwrap();
+    std::fs::write(game.join("Game.rge"), "").unwrap();
+    let root = game.canonicalize().unwrap();
+    assert_eq!(super::content_root(&game.join("Game.rge")).unwrap(), root);
+    assert_eq!(super::content_root(&game.join("Data/select.def")).unwrap(), root);
+    assert_eq!(super::content_root(&game.join("Data/MUGEN.CFG")).unwrap(), root);
+    assert_eq!(super::content_root(&game.join("chars/kfm/kfm.def")).unwrap(), root);
+    std::fs::write(base.join("stray.def"), "").unwrap();
+    assert!(super::content_root(&base.join("stray.def")).is_err());
+    std::fs::remove_dir_all(&base).unwrap();
+}

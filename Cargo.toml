@@ -83,3 +83,8 @@ inherits = "release"
 lto = true
 codegen-units = 1
 opt-level = "s"
+
+# The fork's changes to retro-game-engine: core options a game declares, and save states.
+[patch.crates-io]
+rge-core = { path = "vendor/rge-core" }
+rge-libretro = { path = "vendor/rge-libretro" }

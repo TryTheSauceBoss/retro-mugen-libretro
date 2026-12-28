@@ -1,0 +1,60 @@
+name: Android arm64 core
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Test the fork's changes
+        run: |
+          cargo test -p retro-mugen-game fork_
+          cargo test -p rge-libretro --lib fork_
+
+      - name: Build the core
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          cargo ndk -t arm64-v8a --platform 24 build \
+            -p retro-mugen --release --features libretro --lib
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp target/aarch64-linux-android/release/libretro_mugen.so dist/retro_mugen_libretro_android.so
+          "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip dist/retro_mugen_libretro_android.so
+          cp crates/retro-mugen/libretro/retro_mugen_libretro.info dist/
+          cp LICENSE THIRD-PARTY-NOTICES.md dist/
+          "$ANDROID_NDK_LATEST_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only \
+            dist/retro_mugen_libretro_android.so | grep -E ' retro_(serialize|load_game)$'
+          (cd dist && zip -9 ../retro-mugen-libretro-android-arm64.zip *)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retro-mugen-libretro-android-arm64
+          path: dist/
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: retro-mugen-libretro-android-arm64.zip

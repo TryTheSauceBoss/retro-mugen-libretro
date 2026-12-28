@@ -256,6 +256,10 @@ impl<G: Game> Session<G> {
     }
     /// Whether a frame can be drawn now: always on the CPU, and with OpenGL
     /// while the frontend's context is alive.
+    /// The game, for save states (fork addition).
+    pub fn game_mut(&mut self) -> &mut G {
+        self.adapter.game_mut()
+    }
     pub fn has_graphics(&self) -> bool {
         !matches!(self.graphics, Graphics::Gl(None))
     }

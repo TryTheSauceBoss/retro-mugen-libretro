@@ -311,3 +311,39 @@ P2.Joystick.type = 0
         assert_eq!(settings("[Options]\nGameSpeed = -15\n").game_speed, -9, "at least -9");
     }
 }
+
+/// Settings a host fixes over those of `mugen.cfg` and the options screen (fork addition): a
+/// libretro frontend's core options. `None` leaves a setting as the game has it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct SettingsOverrides {
+    pub difficulty: Option<i32>,
+    pub life_percent: Option<i32>,
+    pub round_time: Option<i32>,
+    pub game_speed: Option<i32>,
+    pub single_against_simul_life: Option<i32>,
+    pub ai_partner_keeps_fighting: Option<bool>,
+}
+
+impl SettingsOverrides {
+    /// Writes each fixed setting into `settings`, kept within the ranges `mugen.cfg`'s are.
+    pub fn apply(&self, settings: &mut GameSettings) {
+        if let Some(value) = self.difficulty {
+            settings.difficulty = value.clamp(EASIEST_LEVEL, HARDEST_LEVEL);
+        }
+        if let Some(value) = self.life_percent {
+            settings.life_percent = value;
+        }
+        if let Some(value) = self.round_time {
+            settings.round_time = value;
+        }
+        if let Some(value) = self.game_speed {
+            settings.game_speed = value.clamp(SLOWEST_GAME_SPEED, FASTEST_GAME_SPEED);
+        }
+        if let Some(value) = self.single_against_simul_life {
+            settings.single_against_simul_life = value;
+        }
+        if let Some(value) = self.ai_partner_keeps_fighting {
+            settings.ai_partner_keeps_fighting = value;
+        }
+    }
+}

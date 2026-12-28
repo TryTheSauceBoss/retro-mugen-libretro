@@ -3531,8 +3531,6 @@ dependencies = [
 [[package]]
 name = "rge-core"
 version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "743d49013b76e34698bac3424f6838b420a2605450ada6db1f649561e322b46f"
 dependencies = [
  "ab_glyph_rasterizer",
  "anyhow",
@@ -3598,8 +3596,6 @@ dependencies = [
 [[package]]
 name = "rge-libretro"
 version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7225e0556f1d763b3051629de485c1faef7fecd2dc831fbcfdd42e359a9eb26"
 dependencies = [
  "anyhow",
  "glow",

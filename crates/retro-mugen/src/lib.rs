@@ -8,6 +8,7 @@ mod deferred_preparations;
 mod events;
 mod held_memory_report;
 mod host_clock;
+mod host_extras;
 mod host_prompts;
 #[cfg(feature = "measurement-window")]
 mod measurement_window;

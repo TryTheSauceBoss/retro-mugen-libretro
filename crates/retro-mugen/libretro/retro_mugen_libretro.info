@@ -1,3 +1,37 @@
-display_name = "M.U.G.E.N (retro-mugen)"
-corename = "retro-mugen"
-supported_extensions = "rge"
+# Software Information
+display_name = "MUGEN (retro-mugen+)"
+authors = "The retro-mugen contributors, TryTheSauceBoss"
+supported_extensions = "rge|def|cfg"
+corename = "retro-mugen+"
+categories = "Game engine"
+license = "MIT"
+permissions = ""
+display_version = "v0.1.3+fork1"
+
+# Hardware Information
+manufacturer = "Elecbyte"
+systemname = "MUGEN"
+systemid = "mugen"
+
+# Libretro Features
+database = "MUGEN"
+supports_no_game = "false"
+savestate = "true"
+savestate_features = "basic"
+cheats = "false"
+input_descriptors = "true"
+memory_descriptors = "false"
+libretro_saves = "false"
+core_options = "true"
+core_options_version = "2.0"
+load_subsystem = "false"
+hw_render = "true"
+required_hw_api = "OpenGL Core >= 3.3 | OpenGL ES >= 3.0"
+needs_fullpath = "true"
+disk_control = "false"
+is_experimental = "true"
+
+# Firmware / BIOS
+firmware_count = 0
+
+description = "A M.U.G.E.N 1.1 / Ikemen GO fighting-game engine in Rust (retro-mugen fork). Open a .rge marker, or any .def or mugen.cfg inside a game folder that has data/mugen.cfg. Game settings are core options. Save states and rewind work during fights while the core stays loaded. Use an OpenGL video driver (gl or glcore)."
