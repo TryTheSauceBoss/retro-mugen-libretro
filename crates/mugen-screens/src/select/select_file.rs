@@ -144,10 +144,14 @@ impl SelectFile {
         let entries = section("Characters")
             .lines()
             .iter()
+            .filter(|line| !is_slot_marker(&line.text))
             .map(|line| read_entry(&line.text, line.location, &mut folder_stages))
             .collect();
         let mut extra_stages = Vec::new();
         for line in section("ExtraStages").lines() {
+            if is_slot_marker(&line.text) {
+                continue;
+            }
             let path = extra_stage_path(&line.text);
             if path.is_empty() {
                 continue;
@@ -270,6 +274,20 @@ impl SelectFile {
 
 /// The stage path a line of `[ExtraStages]` names: its first comma-separated item, trimmed, so
 /// anything after a comma is ignored. Follows Ikemen-GO.
+/// Whether `line` opens or closes an Ikemen-GO `slot = { … }` group (fork addition). The lines
+/// inside each get a cell of their own, as if the group weren't written.
+fn is_slot_marker(line: &str) -> bool {
+    let compact: String = line
+        .split(';')
+        .next()
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    compact == "}" || compact == "slot={" || compact == "slot={}"
+}
+
 fn extra_stage_path(line: &str) -> &str {
     line.split(',').next().unwrap_or_default().trim()
 }
@@ -375,5 +393,21 @@ fn character_definition_path(name: &str) -> String {
         join(CHARACTERS_FOLDER, name)
     } else {
         join(CHARACTERS_FOLDER, &format!("{name}{DEFINITION_EXTENSION}"))
+    }
+}
+
+#[cfg(test)]
+mod fork_slot_tests {
+    use super::*;
+
+    #[test]
+    fn fork_ikemen_slots_give_each_line_its_cell() {
+        let text = TextFile::parse(
+            "[Characters]\nslot = {\n  kfm_zss, stages/kfm.def, previous=d, next=w\n  kfm720, stages/kfm.def\n}\nkfm_zaxis\n\
+             [ExtraStages]\nSlot = { ; group\n stages/stage1.def\n}\nstages/kfm.def\n",
+        );
+        let file = SelectFile::from_text(&text, "en");
+        assert_eq!(file.character_lines().count(), 3);
+        assert_eq!(file.stage_paths().len(), 2, "{:?}", file.stage_paths());
     }
 }

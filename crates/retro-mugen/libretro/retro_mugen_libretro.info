@@ -6,7 +6,7 @@ corename = "retro-mugen+"
 categories = "Game engine"
 license = "MIT"
 permissions = ""
-display_version = "v0.1.3+fork1"
+display_version = "v0.1.3+fork2"
 
 # Hardware Information
 manufacturer = "Elecbyte"
@@ -15,7 +15,7 @@ systemid = "mugen"
 
 # Libretro Features
 database = "MUGEN"
-supports_no_game = "false"
+supports_no_game = "true"
 savestate = "true"
 savestate_features = "basic"
 cheats = "false"
@@ -34,4 +34,4 @@ is_experimental = "true"
 # Firmware / BIOS
 firmware_count = 0
 
-description = "A M.U.G.E.N 1.1 / Ikemen GO fighting-game engine in Rust (retro-mugen fork). Open a .rge marker, or any .def or mugen.cfg inside a game folder that has data/mugen.cfg. Game settings are core options. Save states and rewind work during fights while the core stays loaded. Use an OpenGL video driver (gl or glcore)."
+description = "A M.U.G.E.N 1.1 / Ikemen GO fighting-game engine in Rust (retro-mugen fork). Open a .rge marker, or any .def or mugen.cfg inside a game folder that has data/mugen.cfg. Start Core opens the game in RetroArch's system/MUGEN folder. Ikemen GO slot = { } groups in select.def are read. Game settings are core options. Save states and rewind work during fights while the core stays loaded. Use an OpenGL video driver (gl or glcore)."

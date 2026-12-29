@@ -456,10 +456,19 @@ impl<G: Game> Core for EngineCore<G> {
                     );
                     content_root(&path)?
                 }
-                None => PathBuf::from(rt.environment().system_directory().ok_or_else(|| {
-                    anyhow::anyhow!("no-content launch requires frontend system directory")
-                })?)
-                .join("retro-game-engine"),
+                // Start Core: the game in the system folder's `MUGEN` (fork addition).
+                None => {
+                    let folder = PathBuf::from(rt.environment().system_directory().ok_or_else(|| {
+                        anyhow::anyhow!("Start Core needs RetroArch's system folder")
+                    })?)
+                    .join("MUGEN");
+                    anyhow::ensure!(
+                        content_root(&folder.join("data").join("mugen.cfg")).is_ok(),
+                        "Start Core opens the game in {}: put a game there (data/mugen.cfg, chars/, stages/), or load a game's .rge or select.def",
+                        folder.display()
+                    );
+                    folder
+                }
             });
             self.user_root = rt
                 .environment()
