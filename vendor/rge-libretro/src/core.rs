@@ -386,6 +386,24 @@ impl<G: Game> EngineCore<G> {
         if choice == RendererChoice::Software {
             return Ok(Backend::Software);
         }
+        // Auto under a frontend whose driver isn't OpenGL, such as Vulkan (fork
+        // addition): draw on the CPU instead of asking for an OpenGL context.
+        // Asked for one, RetroArch switches its video driver for this core,
+        // and where the new GL context then can't be made it unloads the
+        // game. Choosing OpenGL in the option still asks.
+        if choice == RendererChoice::Auto {
+            let preferred = rt.environment().preferred_hw_render();
+            if let Some(preferred) = preferred {
+                if !preferred.context_type.is_opengl_family() {
+                    let notice = "Video driver isn't OpenGL: drawing on the CPU. \
+                                  Set the core option Renderer to OpenGL to try the GPU.";
+                    rt.logger()
+                        .info(format!("retro-game-engine: {notice} ({:?})", preferred.context_type));
+                    rt.set_message(notice, 300);
+                    return Ok(Backend::Software);
+                }
+            }
+        }
         if rt
             .environment()
             .set_hw_render_from_candidates(&context_requests())
